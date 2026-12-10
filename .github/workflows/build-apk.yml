@@ -3,7 +3,10 @@ name: Compilar moviesRoro TV APK
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -22,5 +25,24 @@ jobs:
       - name: Configurar Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Preparar Gradle Wrapper si no existe
+      - name: Instalar paquetes Android
+        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Generar Gradle Wrapper si no existe
         run: |
+          if [ ! -f ./gradlew ]; then
+            curl -L "https://services.gradle.org/distributions/gradle-8.9-bin.zip" -o /tmp/gradle.zip
+            unzip -q /tmp/gradle.zip -d /tmp
+            /tmp/gradle-8.9/bin/gradle wrapper --gradle-version 8.9
+          fi
+          chmod +x ./gradlew
+
+      - name: Compilar APK debug
+        run: ./gradlew assembleDebug --stacktrace --no-daemon
+
+      - name: Publicar APK debug
+        uses: actions/upload-artifact@v4
+        with:
+          name: moviesRoro-debug
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
